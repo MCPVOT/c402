@@ -43,7 +43,7 @@ jobs:
       # A release event checks out its tag. A manual dispatch checks out main;
       # the tag input is only compared, never used as a ref, so it cannot point
       # the job at an arbitrary tree.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.release.tag_name || 'main' }}
           fetch-depth: 0

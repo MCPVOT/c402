@@ -23,7 +23,7 @@ jobs:
             node: '22'
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
@@ -54,7 +54,7 @@ jobs:
       run:
         working-directory: rust/c402-verify
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -72,7 +72,7 @@ jobs:
       run:
         working-directory: rust/c402-verify
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.75.0
       - name: Cross-language receipt vector on the declared MSRV
         run: cargo test

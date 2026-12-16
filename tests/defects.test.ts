@@ -13,23 +13,51 @@ const T0 = Date.parse('2026-08-24T12:00:00.000Z')
 class AutoStore implements ChallengeStore {
   available = true
   constructor(private readonly inner: MemoryStore = new MemoryStore()) {}
-  put(c: Challenge, ttl: number) { return this.inner.put(c, ttl) }
-  get(nonce: string) { return this.inner.get(nonce) }
-  patch(nonce: string, f: Partial<Challenge>, ttl: number) { return this.inner.patch(nonce, f, ttl) }
-  claimOnce(nonce: string, ttl: number) { return this.inner.claimOnce(nonce, ttl) }
-  releaseClaim(nonce: string) { return this.inner.releaseClaim(nonce) }
-  incr(k: string, by: number, ttl: number) { return this.inner.incr(k, by, ttl) }
-  getNumber(k: string) { return this.inner.getNumber(k) }
-  setJson(k: string, v: unknown, ttl: number) { return this.inner.setJson(k, v, ttl) }
-  getJson<T>(k: string) { return this.inner.getJson<T>(k) }
+  put(c: Challenge, ttl: number) {
+    return this.inner.put(c, ttl)
+  }
+  get(nonce: string) {
+    return this.inner.get(nonce)
+  }
+  patch(nonce: string, f: Partial<Challenge>, ttl: number) {
+    return this.inner.patch(nonce, f, ttl)
+  }
+  claimOnce(nonce: string, ttl: number) {
+    return this.inner.claimOnce(nonce, ttl)
+  }
+  releaseClaim(nonce: string) {
+    return this.inner.releaseClaim(nonce)
+  }
+  incr(k: string, by: number, ttl: number) {
+    return this.inner.incr(k, by, ttl)
+  }
+  getNumber(k: string) {
+    return this.inner.getNumber(k)
+  }
+  setJson(k: string, v: unknown, ttl: number) {
+    return this.inner.setJson(k, v, ttl)
+  }
+  getJson<T>(k: string) {
+    return this.inner.getJson<T>(k)
+  }
 }
 
 const goodLedger = (): CreditLedger => {
   const balances = new Map<string, number>()
   return {
-    async add(k, n) { const v = (balances.get(k) ?? 0) + n; balances.set(k, v); return v },
-    async balance(k) { return balances.get(k) ?? 0 },
-    async deduct(k) { const v = (balances.get(k) ?? 0) - 1; balances.set(k, v); return v < 0 ? -1 : v },
+    async add(k, n) {
+      const v = (balances.get(k) ?? 0) + n
+      balances.set(k, v)
+      return v
+    },
+    async balance(k) {
+      return balances.get(k) ?? 0
+    },
+    async deduct(k) {
+      const v = (balances.get(k) ?? 0) - 1
+      balances.set(k, v)
+      return v < 0 ? -1 : v
+    },
   }
 }
 
@@ -42,7 +70,9 @@ const eventFor = (nonce: string, over: Partial<SettlementEvent> = {}): Settlemen
   ...over,
 })
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('regression: abandoned challenges must not lock a key out', () => {
   it('expired challenges stop counting toward the per-key cap', async () => {
@@ -57,7 +87,9 @@ describe('regression: abandoned challenges must not lock a key out', () => {
 
     // after the TTL, all three have expired and the caller can buy again
     const fresh = await createChallenge(store, 'k', 2500, 50, {
-      maxOutstandingPerKey: 3, ttlSeconds: 1, now: T0 + 2_000,
+      maxOutstandingPerKey: 3,
+      ttlSeconds: 1,
+      now: T0 + 2_000,
     })
     expect(fresh.paid).toBe(false)
   })
@@ -68,9 +100,9 @@ describe('regression: abandoned challenges must not lock a key out', () => {
     const now = Date.now()
     const first = await createChallenge(store, 'k', 2500, 50, { maxOutstandingPerKey: 2, now })
     await createChallenge(store, 'k', 2500, 50, { maxOutstandingPerKey: 2, now })
-    await expect(
-      createChallenge(store, 'k', 2500, 50, { maxOutstandingPerKey: 2, now }),
-    ).rejects.toThrow(/too many unpaid/)
+    await expect(createChallenge(store, 'k', 2500, 50, { maxOutstandingPerKey: 2, now })).rejects.toThrow(
+      /too many unpaid/,
+    )
 
     const res = await settleAndGrant({ store, ledger, event: eventFor(first.nonce) })
     expect(res.ok).toBe(true)
@@ -94,7 +126,9 @@ describe('regression: a store outage is not an unknown challenge', () => {
   it('reports store_unavailable when the claim itself throws', async () => {
     const store = new AutoStore()
     const c = await createChallenge(store, 'k', 2500, 50)
-    store.claimOnce = async () => { throw new Error('redis down') }
+    store.claimOnce = async () => {
+      throw new Error('redis down')
+    }
 
     const res = await settleAndGrant({ store, ledger: goodLedger(), event: eventFor(c.nonce) })
     expect(res.ok).toBe(false)
@@ -115,7 +149,9 @@ describe('regression: a failed grant must not burn the nonce', () => {
     const event = eventFor(c.nonce)
 
     const broken: CreditLedger = {
-      add: async () => { throw new Error('ledger down') },
+      add: async () => {
+        throw new Error('ledger down')
+      },
       balance: async () => 0,
       deduct: async () => -1,
     }

@@ -38,7 +38,12 @@ describe('price ladder', () => {
   })
 
   it('rejects a ladder with a gap or a shrinking tier', () => {
-    expect(() => assertPriceLadder([{ minCalls: 1, priceCop: 25, calls: 50 }, { minCalls: 60, priceCop: 80, calls: 200 }])).toThrow(/gap/)
+    expect(() =>
+      assertPriceLadder([
+        { minCalls: 1, priceCop: 25, calls: 50 },
+        { minCalls: 60, priceCop: 80, calls: 200 },
+      ]),
+    ).toThrow(/gap/)
     expect(() => assertPriceLadder([{ minCalls: 1, priceCop: 0, calls: 50 }])).toThrow(/priceCop/)
     expect(() => assertPriceLadder([{ minCalls: 1, priceCop: 25, calls: 0 }])).toThrow(/calls/)
     expect(() => assertPriceLadder([])).toThrow(/empty/)

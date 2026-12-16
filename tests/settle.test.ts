@@ -55,9 +55,7 @@ describe('settleAndGrant', () => {
     const { store, ledger } = setup()
     const { event } = await makeChallenge(store, ledger)
 
-    const results = await Promise.all(
-      Array.from({ length: 10 }, () => settleAndGrant({ store, ledger, event })),
-    )
+    const results = await Promise.all(Array.from({ length: 10 }, () => settleAndGrant({ store, ledger, event })))
     const grants = results.filter((r) => r.ok)
     expect(grants).toHaveLength(1)
     expect(await ledger.balance('key-1')).toBe(50)
@@ -69,7 +67,13 @@ describe('settleAndGrant', () => {
     const res = await settleAndGrant({
       store,
       ledger,
-      event: { reference: 'c402_missing', status: 'APPROVED', amountInCents: 2500, currency: 'COP', transactionId: 'tx' },
+      event: {
+        reference: 'c402_missing',
+        status: 'APPROVED',
+        amountInCents: 2500,
+        currency: 'COP',
+        transactionId: 'tx',
+      },
     })
     expect(res).toEqual({ ok: false, reason: 'unknown_challenge', challenge: null })
   })
@@ -97,7 +101,13 @@ describe('settleAndGrant', () => {
     const res = await settleAndGrant({
       store,
       ledger,
-      event: { reference: 'some-other-order', status: 'APPROVED', amountInCents: 2500, currency: 'COP', transactionId: 'tx' },
+      event: {
+        reference: 'some-other-order',
+        status: 'APPROVED',
+        amountInCents: 2500,
+        currency: 'COP',
+        transactionId: 'tx',
+      },
     })
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.reason).toBe('unknown_challenge')

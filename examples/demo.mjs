@@ -29,11 +29,9 @@ const ledger = new StoreCreditLedger(store)
 
 // 1. The caller has no credits, so the server mints a challenge.
 const challenge = await createChallenge(store, API_KEY, 250_000, 50)
-const payload = buildChallengePayload(
-  challenge,
-  `https://checkout.wompi.co/p/?reference=c402_${challenge.nonce}`,
-  { statusUrl: `/c402/status/${challenge.nonce}` },
-)
+const payload = buildChallengePayload(challenge, `https://checkout.wompi.co/p/?reference=c402_${challenge.nonce}`, {
+  statusUrl: `/c402/status/${challenge.nonce}`,
+})
 line('challenge', `${challenge.nonce}`)
 line('price', `${payload.amountCents} centavos = COP ${payload.amountCents / 100}`)
 line('calls', String(payload.calls))
@@ -72,7 +70,8 @@ const secondEvent = {
   transactionId: 'tx-demo-3',
 }
 const wrong = await settleAndGrant({
-  store, ledger,
+  store,
+  ledger,
   event: { ...secondEvent, transactionId: 'tx-demo-underpay', amountInCents: 99_999 },
 })
 line('underpay', wrong.ok ? 'GRANTED (bug)' : `refused: ${wrong.reason}`)
@@ -82,16 +81,17 @@ line('new balance', String(await ledger.balance(API_KEY)))
 
 // 6. The issuer signs a receipt; it verifies offline and BROKEN when tampered.
 const receipt = signReceipt(settled.challenge, event, RECEIPT_SECRET)
-const text = receiptSigningInput({
-  nonce: receipt.nonce,
-  keyHash: receipt.keyHash,
-  amountCents: receipt.amountCents,
-  currency: receipt.currency,
-  calls: receipt.calls,
-  transactionId: receipt.transactionId,
-  paidAt: receipt.paidAt,
-  expiresAt: receipt.expiresAt,
-}) + `\nsig=${receipt.sig}`
+const text =
+  receiptSigningInput({
+    nonce: receipt.nonce,
+    keyHash: receipt.keyHash,
+    amountCents: receipt.amountCents,
+    currency: receipt.currency,
+    calls: receipt.calls,
+    transactionId: receipt.transactionId,
+    paidAt: receipt.paidAt,
+    expiresAt: receipt.expiresAt,
+  }) + `\nsig=${receipt.sig}`
 
 line('receipt sig', receipt.sig.slice(0, 16) + '…')
 line('verify', JSON.stringify(verifyReceiptText(text, RECEIPT_SECRET)))

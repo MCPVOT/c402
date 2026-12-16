@@ -51,13 +51,18 @@ to "two-key" releasing without a paid plan.
 
 ## Cutting a release
 
-1. Bump `version` in `package.json` and add a `CHANGELOG.md` entry.
+1. Bump `version` in `package.json`, add a `CHANGELOG.md` entry, and update the
+   two places the README pins the package version (the "Version identity" table
+   and the footer). The protocol `version` in `src/discovery.ts` only changes
+   when the wire format changes.
 2. Commit, merge to `main`, tag `vX.Y.Z`.
 3. Publish a GitHub release for that tag.
 
 The workflow then checks that the tag equals `v<package.json version>`, runs
-typecheck, the 101 TypeScript tests, the build and the 17 Rust tests, and
-publishes with `--provenance --access public`.
+lint, format check, typecheck, the 127 TypeScript tests with coverage
+thresholds, the build and the 17 Rust tests, and publishes with `--provenance
+--access public`. `npm publish` also runs `prepublishOnly`, which repeats the
+same gates locally.
 
 Manual run for an existing tag:
 

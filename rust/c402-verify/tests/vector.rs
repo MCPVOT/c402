@@ -54,37 +54,61 @@ fn verifies_a_receipt_signed_by_typescript() {
 fn rejects_a_tampered_amount() {
     let mut tampered = vector();
     tampered.amount_cents = 1;
-    assert_eq!(verify(&tampered, EXPECTED_SIG, SECRET), Err(VerifyError::BadSignature));
+    assert_eq!(
+        verify(&tampered, EXPECTED_SIG, SECRET),
+        Err(VerifyError::BadSignature)
+    );
 }
 
 #[test]
 fn rejects_a_tampered_transaction_id() {
     let mut tampered = vector();
     tampered.transaction_id = "tx-002".into();
-    assert_eq!(verify(&tampered, EXPECTED_SIG, SECRET), Err(VerifyError::BadSignature));
+    assert_eq!(
+        verify(&tampered, EXPECTED_SIG, SECRET),
+        Err(VerifyError::BadSignature)
+    );
 }
 
 #[test]
 fn rejects_the_wrong_secret() {
-    assert_eq!(verify(&vector(), EXPECTED_SIG, b"another-secret"), Err(VerifyError::BadSignature));
+    assert_eq!(
+        verify(&vector(), EXPECTED_SIG, b"another-secret"),
+        Err(VerifyError::BadSignature)
+    );
 }
 
 #[test]
 fn rejects_a_malformed_signature() {
-    assert_eq!(verify(&vector(), "zz", SECRET), Err(VerifyError::MalformedSignature));
-    assert_eq!(verify(&vector(), "", SECRET), Err(VerifyError::MalformedSignature));
-    assert_eq!(verify(&vector(), "abcd", SECRET), Err(VerifyError::MalformedSignature));
+    assert_eq!(
+        verify(&vector(), "zz", SECRET),
+        Err(VerifyError::MalformedSignature)
+    );
+    assert_eq!(
+        verify(&vector(), "", SECRET),
+        Err(VerifyError::MalformedSignature)
+    );
+    assert_eq!(
+        verify(&vector(), "abcd", SECRET),
+        Err(VerifyError::MalformedSignature)
+    );
 }
 
 #[test]
 fn rejects_malformed_fields() {
     let mut empty_nonce = vector();
     empty_nonce.nonce = String::new();
-    assert_eq!(verify(&empty_nonce, EXPECTED_SIG, SECRET), Err(VerifyError::MalformedReceipt));
+    assert_eq!(
+        verify(&empty_nonce, EXPECTED_SIG, SECRET),
+        Err(VerifyError::MalformedReceipt)
+    );
 
     let mut zero_calls = vector();
     zero_calls.calls = 0;
-    assert_eq!(verify(&zero_calls, EXPECTED_SIG, SECRET), Err(VerifyError::MalformedReceipt));
+    assert_eq!(
+        verify(&zero_calls, EXPECTED_SIG, SECRET),
+        Err(VerifyError::MalformedReceipt)
+    );
 }
 
 #[test]
@@ -132,7 +156,10 @@ fn verifies_receipt_text_with_a_utf8_bom() {
 #[test]
 fn rejects_tampered_crlf_receipt_text() {
     let text = text_with("\r\n").replace("amountCents=250000", "amountCents=1");
-    assert_eq!(verify_receipt_text(&text, SECRET), Err(VerifyError::BadSignature));
+    assert_eq!(
+        verify_receipt_text(&text, SECRET),
+        Err(VerifyError::BadSignature)
+    );
 }
 
 #[test]

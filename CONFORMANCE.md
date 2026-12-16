@@ -30,6 +30,7 @@ Use this checklist to certify an implementation. Items marked **MUST** are enfor
 - [ ] **MUST** answer 200 for duplicate deliveries so the provider stops retrying.
 - [ ] **MUST** accept late settlement inside the grace window and reject beyond it.
 - [ ] **MUST** distinguish a store outage from an unknown challenge and answer `503 + Retry-After` for the outage.
+- [ ] **MUST NOT** report a failed `claimOnce` call as a lost race (`claim_lost`): an unavailable store during the claim is `503 + Retry-After`. `SET ... NX` returns nil both for "key exists" and for "call failed"; only the first is a lost race.
 - [ ] **MUST** release the claim and answer retryably when the credit grant fails after a successful claim.
 - [ ] **MUST NOT** answer 200 for a delivery it did not actually settle or durably defer.
 
@@ -64,10 +65,13 @@ Use this checklist to certify an implementation. Items marked **MUST** are enfor
 
 ```bash
 npm install
+npm run lint
+npm run format:check
 npm run typecheck
 npm test
+npm run test:coverage
 npm run build
-cd rust/c402-verify && cargo test
+cd rust/c402-verify && cargo fmt --check && cargo test
 ```
 
 The suite includes a deliberate non-atomic store (`tests/stores.test.ts`, "conformance suite catches a non-atomic store"). If your store passes every other check but that section does not flag the broken store, your copy of the suite was weakened: restore it.

@@ -16,7 +16,9 @@ const challenge = (nonce: string): Challenge => ({
   paid: false,
 })
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('MemoryStore conformance', () => {
   it('claimOnce returns true exactly once across concurrent callers', async () => {
@@ -40,7 +42,9 @@ describe('MemoryStore conformance', () => {
   it('enforces the outstanding-challenge cap', async () => {
     const store = new MemoryStore()
     for (let i = 0; i < 3; i++) await createChallenge(store, 'key-1', 2500, 50, { maxOutstandingPerKey: 3 })
-    await expect(createChallenge(store, 'key-1', 2500, 50, { maxOutstandingPerKey: 3 })).rejects.toThrow(/too many unpaid/)
+    await expect(createChallenge(store, 'key-1', 2500, 50, { maxOutstandingPerKey: 3 })).rejects.toThrow(
+      /too many unpaid/,
+    )
   })
 })
 
@@ -66,7 +70,9 @@ describe('UpstashRestStore wire contract', () => {
   })
 
   it('flags itself unavailable after a transport failure so callers can fail closed', async () => {
-    vi.stubGlobal('fetch', async () => { throw new Error('network down') })
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('network down')
+    })
     const store = new UpstashRestStore({ url: 'https://example.upstash.io', token: 't' })
     expect(store.available).toBe(true)
     expect(await store.get('n-1')).toBeNull()
@@ -90,12 +96,20 @@ describe('conformance suite catches a non-atomic store', () => {
     private seen = new Map<string, boolean>()
     readonly available = true
     async put(): Promise<void> {}
-    async get(): Promise<Challenge | null> { return null }
+    async get(): Promise<Challenge | null> {
+      return null
+    }
     async patch(): Promise<void> {}
-    async incr(): Promise<number | null> { return null }
-    async getNumber(): Promise<number | null> { return null }
+    async incr(): Promise<number | null> {
+      return null
+    }
+    async getNumber(): Promise<number | null> {
+      return null
+    }
     async setJson(): Promise<void> {}
-    async getJson<T>(): Promise<T | null> { return null }
+    async getJson<T>(): Promise<T | null> {
+      return null
+    }
     async releaseClaim(): Promise<void> {}
     async claimOnce(nonce: string): Promise<boolean> {
       const already = this.seen.get(nonce) ?? false

@@ -37,7 +37,14 @@ describe('X-402-Challenge header', () => {
   })
 
   it('accepts a 2.0 payload without a version field', () => {
-    const legacy = JSON.stringify({ nonce: 'n-1', amountCents: 2500, currency: 'COP', calls: 50, expiresAt: 'x', paymentUrl: 'https://x' })
+    const legacy = JSON.stringify({
+      nonce: 'n-1',
+      amountCents: 2500,
+      currency: 'COP',
+      calls: 50,
+      expiresAt: 'x',
+      paymentUrl: 'https://x',
+    })
     expect(parseChallengeHeader(legacy)).not.toBeNull()
   })
 

@@ -86,6 +86,8 @@ Steps 4 to 7 MUST NOT be reordered. Verifying before claiming means an invalid p
 
 **Rule (2.2): a failed grant MUST release the claim.** If the credits cannot be written after a successful claim, the server MUST release the claim and signal a retryable failure. Leaving the claim taken means the provider's retries are answered "already processed" while the buyer never received credits.
 
+**Rule (2.3): a claim that could not be taken because the store failed MUST be reported as a store outage, never as a lost race.** A `SET ... NX` reply is ambiguous: nil means the key exists *and* it means the call failed. An implementation that collapses the two reports `claim_lost` (answered `200`, no retry) while the payment for a real challenge is dropped. When the claim call itself failed, the server MUST answer `503` with `Retry-After`; only a claim that came back nil from a store that is answering is `claim_lost`.
+
 ### 3.3 Client retry
 
 The client repeats the original request with `X-402-Payment-Id: <nonce>`. The server MUST confirm the challenge exists, belongs to the caller's API key, is settled, and is inside its **redemption window** (3.4) before serving the response.

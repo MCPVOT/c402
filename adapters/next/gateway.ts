@@ -34,23 +34,18 @@ export interface C402GatewayDeps {
   statusUrl?: string
 }
 
-export type C402Outcome =
-  | { kind: 'allow' }
-  | { kind: 'response'; response: NextResponse }
+export type C402Outcome = { kind: 'allow' } | { kind: 'response'; response: NextResponse }
 
 /**
  * Call before handling a FREE-tier request.
  * `apiKeyId` must be the authenticated key id - never a client-supplied value.
  */
-export async function checkC402(
-  apiKeyId: string,
-  deps: C402GatewayDeps,
-): Promise<C402Outcome> {
+export async function checkC402(apiKeyId: string, deps: C402GatewayDeps): Promise<C402Outcome> {
   const ledger = new StoreCreditLedger(deps.store)
   const storeAvailable = deps.store.available !== false
   const failClosed = deps.failClosed ?? true
 
-  let credits = 0
+  let credits: number
   try {
     credits = await ledger.balance(apiKeyId)
   } catch {

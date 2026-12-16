@@ -43,7 +43,7 @@ Client                          Server (API)                    Wompi
 |---|---|
 | Works today | challenge lifecycle, settlement with atomic claim, prepaid ledger, fail-closed gateway, Wompi provider, discovery, status, signed receipts |
 | Reference implementation | TypeScript core (`src/`), Next.js adapters, Rust receipt verifier |
-| Tested | 101 TypeScript tests, 17 Rust tests, CI on Linux / macOS / Windows (counts from the merge commit; CI runs the same commands) |
+| Tested | 127 TypeScript tests, 17 Rust tests, CI on Linux / macOS / Windows (counts from the merge commit; CI runs the same commands) |
 | Not yet | Nequi-direct and Bancolombia-transfer providers (P6), x402 interop (P7), a hosted status service |
 
 The 2.2 release fixed four defects that lost money or locked users out. They are documented with the probe output that proved them, not as a claim that everything is fine: [docs/AUDIT-2.2.md](./docs/AUDIT-2.2.md).
@@ -83,8 +83,11 @@ Every line above is printed by `examples/demo.mjs` against the built package: th
 
 ```bash
 npm install
+npm run lint        # ESLint (flat config, typescript-eslint)
+npm run format:check
 npm run typecheck   # source + tests
-npm test            # 101 conformance tests
+npm test            # 127 conformance tests
+npm run test:coverage   # same suite with v8 coverage + thresholds
 npm run build
 cd rust/c402-verify && cargo test   # 17 tests, cross-language vector
 ```
@@ -208,7 +211,7 @@ Three things carry a version, and mixing them up turns a format mismatch into a 
 
 | Field | Answers |
 |---|---|
-| `package.json` version (`2.2.0`) | which code you are running |
+| `package.json` version (`2.3.0`) | which code you are running |
 | protocol `version` (`2.2`) | which wire format the challenge uses; a different major is refused |
 | `c402-receipt-v1` | which receipt format; an unknown tag is refused, never guessed |
 
@@ -240,6 +243,9 @@ The canonical receipt form is LF-only, so readers normalise CRLF and a BOM befor
 | `rust/c402-verify/` | offline receipt verifier, same vector as TypeScript |
 | `adapters/next/` | copy-paste App Router wiring |
 | `tests/defects.test.ts` | the six regressions that make 2.2 meaningful |
+| `tests/upstash.test.ts` | the production Upstash store: wire contract, outage behaviour, claim-outage regression |
+| `tests/subscriptions.test.ts` | tier prices, activation records and TTLs |
+| `eslint.config.js` · `.prettierrc.json` · `vitest.config.ts` | lint, format and coverage gates |
 | `docs/AUDIT-2.2.md` | findings, probe output, severity, clean results |
 | `docs/RELEASING.md` | publishing with OIDC Trusted Publishing; the tokenless path |
 | `SPEC.md` · `CONFORMANCE.md` · `CHANGELOG.md` | normative spec, checklist, history |
@@ -271,12 +277,12 @@ Read [CONFORMANCE.md](./CONFORMANCE.md) first: it is the checklist every change 
 
 ```bash
 npm install
-npm run typecheck && npm test && npm run build
-cd rust/c402-verify && cargo test
+npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
+cd rust/c402-verify && cargo fmt --check && cargo test && cargo clippy --all-targets -- -D warnings
 ```
 
 A change to the settlement order, the money unit, the claim primitive or the receipt canonical form needs a test that fails without it. `tests/defects.test.ts` is the model: reproduce the defect as an assertion, then fix it.
 
 ---
 
-*Authored by [AI Architek](https://mcpvot.github.io) · MIT License · protocol 2.2, November 2026*
+*Authored by [AI Architek](https://mcpvot.github.io) · MIT License · protocol 2.2 · package 2.3.0, December 2026*

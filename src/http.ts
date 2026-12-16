@@ -66,7 +66,9 @@ export function parseChallengeHeader(raw: string | null | undefined): ChallengeP
       if (parsed.version.split('.')[0] !== C402_PROTOCOL_VERSION.split('.')[0]) return null
     }
     return parsed
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 /** Standard 402 response body. */

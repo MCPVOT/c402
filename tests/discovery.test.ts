@@ -69,10 +69,7 @@ describe('describePaymentStatus', () => {
   })
 
   it('reports paid once settled, and exposes the transaction id', () => {
-    const s = describePaymentStatus(
-      challenge({ paid: true, settledTransactionId: 'tx-9' }),
-      T0 + 1000,
-    )
+    const s = describePaymentStatus(challenge({ paid: true, settledTransactionId: 'tx-9' }), T0 + 1000)
     expect(s.status).toBe('paid')
     expect(s.transactionId).toBe('tx-9')
   })

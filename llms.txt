@@ -7,9 +7,10 @@
 ## Read first
 - SPEC.md — normative protocol 2.2: challenge, settlement order, security requirements, receipts
 - CONFORMANCE.md — MUST checklist every implementation is judged against
-- CHANGELOG.md — 2.3.0 toolchain + claim-outage fix; 2.2.0 money-losing defects and proofs
+- CHANGELOG.md — 2.4.0 Rust core + security review; 2.3.0 claim-outage fix; 2.2.0 money-losing defects and proofs
+- docs/AUDIT-2.4.md — the 2.3/2.4 review: findings, clean results, security gates
 - docs/AUDIT-2.2.md — findings, probe output, severities
-- SECURITY.md — private disclosure and scope
+- SECURITY.md — private disclosure, scope, in-repo security gates
 
 ## Reference implementation (TypeScript)
 - src/challenge.ts — createChallenge, settleAndGrant, authorizeRetry
@@ -21,7 +22,13 @@
 - src/receipt.ts — c402-receipt-v1 HMAC-SHA256 sign/verify (CRLF/BOM safe text form)
 - src/providers/wompi.ts — checksum (SHA-256(rawBody + secret)), event parsing, checkout URL
 - adapters/next/ — copy-paste App Router gateway and webhook route
-- rust/c402-verify — offline receipt verifier, same test vector as TypeScript
+
+## Reference implementation (Rust)
+- rust/c402/src/challenge.rs — create_challenge, settle_and_grant, authorize_retry
+- rust/c402/src/settlement.rs — verify_settlement
+- rust/c402/src/stores/memory.rs — MemoryStore (ClaimStore trait impls go here)
+- rust/c402/src/wompi.rs, http.rs, discovery.rs, receipt.rs, ledger.rs, gateway.rs
+- rust/c402-verify — offline receipt verifier, same test vector as TypeScript and rust/c402
 
 ## Rules an agent must not break
 - amounts are integer centavos, never pesos; exact integer equality on settlement

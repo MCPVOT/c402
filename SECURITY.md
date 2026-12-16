@@ -7,9 +7,29 @@ granted twice, granted to the wrong caller, or taken and never granted.
 
 | Version | Supported |
 |---|---|
+| 2.4.x | yes |
+| 2.3.x | yes |
 | 2.2.x | yes |
 | 2.1.x | no — four money-losing defects, see [docs/AUDIT-2.2.md](./docs/AUDIT-2.2.md) |
 | 2.0.x and earlier | no |
+
+Both implementations are in scope for reports: the TypeScript core (`src/`,
+`adapters/next/`) and the Rust core (`rust/c402`, `rust/c402-verify`).
+
+## Security gates in this repository
+
+| Gate | Where | What it enforces |
+|---|---|---|
+| `npm audit --audit-level=high` | `.github/workflows/security.yml` (every PR + weekly) | no known high/critical advisory in the dependency tree |
+| `cargo audit` (RustSec DB) | same workflow, on `rust/c402` and `rust/c402-verify` | no known advisory in the Rust dependency tree |
+| CodeQL (`javascript-typescript`) | same workflow | static analysis of the TypeScript core and adapters |
+| Dependabot (npm, cargo, actions) | `.github/dependabot.yml` | upgrade PRs, dev dependencies grouped |
+| Coverage thresholds | `vitest.config.ts` (90/85/92/95) | a regression cannot be averaged away |
+| `cargo clippy --all-targets -- -D warnings` | `.github/workflows/ci.yml` | lint gate on both Rust crates |
+| ESLint (flat config, typescript-eslint) + Prettier | `eslint.config.js`, `npm run lint` / `format:check` | lint and format gate |
+
+The latest review, with findings and clean results, is [docs/AUDIT-2.4.md](./docs/AUDIT-2.4.md)
+(and [docs/AUDIT-2.2.md](./docs/AUDIT-2.2.md) for the 2.2 defects).
 
 ## Reporting a vulnerability
 
@@ -36,6 +56,9 @@ otherwise.
 - Receipts: canonical form, HMAC verification, version handling.
 - Fail-closed behaviour when the store is unreachable.
 - Anything that lets a caller obtain paid resources without a settled payment.
+- The Rust core (`rust/c402`) and verifier (`rust/c402-verify`): same rules, plus any
+  `unsafe` code (there is none; `#![forbid(unsafe_code)]`) or panic reachable from
+  untrusted input.
 
 ## Out of scope
 

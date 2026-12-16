@@ -43,12 +43,12 @@ jobs:
       # A release event checks out its tag. A manual dispatch checks out main;
       # the tag input is only compared, never used as a ref, so it cannot point
       # the job at an arbitrary tree.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.release.tag_name || 'main' }}
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -83,12 +83,18 @@ jobs:
       - name: Install and gate
         run: |
           npm ci --no-audit --no-fund
+          npm run lint
+          npm run format:check
           npm run typecheck
-          npm test
+          npm run test:coverage
           npm run build
 
       - name: Rust vector
         working-directory: rust/c402-verify
+        run: cargo test
+
+      - name: Rust core
+        working-directory: rust/c402
         run: cargo test
 
       - name: Publish with OIDC (no token)

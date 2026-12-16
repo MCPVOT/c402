@@ -1,5 +1,38 @@
 # Changelog
 
+## 2.4.0
+
+**c402 now has a Rust implementation.** `rust/c402` is the protocol core in Rust, alongside the TypeScript core, and it asserts the same receipt vector as `src/receipt.ts` and `rust/c402-verify`.
+
+### Added
+
+- **`rust/c402` crate** (package `c402` 0.1.0, MIT): `create_challenge`, `settle_and_grant`, `authorize_retry`, `verify_settlement`, `StoreCreditLedger`, Wompi checksum (SHA-256 over raw body, constant time) and event parsing, `X-402-Challenge` payload encode/parse with version negotiation, discovery document and payment-status projection, `c402-receipt-v1` sign + verify with the CRLF/BOM-safe text form, fail-closed gateway decision, and an in-process `MemoryStore`.
+- **55 Rust tests** in `rust/c402/tests/`: challenge lifecycle and the per-key cap (expired challenges pruned), settlement verification rules, the outage/claim/grant defect family, the shared receipt vector, the Wompi/HTTP/discovery surface and store conformance (32 threads racing `claim_once` produce exactly one winner).
+- The store contract makes the outage distinction explicit: `Err(StoreError)` is a store outage (`store_unavailable`, 503 + Retry-After), `Ok(false)` from `claim_once` is a lost race (`claim_lost`, 200). The 2.3.0 TypeScript defect (nil from `SET ... NX` collapsed into `false`) cannot be expressed in the Rust API.
+- CI jobs for the Rust core on Linux and Windows (`cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`) and an MSRV job on the declared Rust 1.89 (uuid 1.29 needs it; `c402-verify` stays at 1.75).
+- `rust/c402/README.md`, README "Rust implementation" section, SPEC §6 entry.
+
+### Security review
+
+`docs/AUDIT-2.4.md` records the review behind this release, with findings and the checks that came back clean.
+
+- **Next.js gateway: a store failure during `deduct` escaped as an unhandled rejection (500) instead of fail-closed 503.** `checkC402` read the balance inside a `try` and then called `ledger.deduct()` outside one. The deduct is now wrapped and answers the same `503 + Retry-After + no-store` as every other outage path.
+- **New `security` workflow** (`.github/workflows/security.yml`): `npm audit --audit-level=high`, `cargo audit` via RustSec on both crates, and CodeQL (`javascript-typescript`), on every push / PR and weekly.
+- **Actions bumped to current majors** (`actions/checkout@v7`, `actions/setup-node@v7`); the release workflow now runs lint, format check, coverage and the Rust core tests before publishing.
+- Clean results verified rather than assumed: no `eval` / `new Function`, no `unsafe` (`#![forbid(unsafe_code)]`), no secrets in the tree (only synthetic test constants), constant-time comparisons in both languages, nonce charset enforced before a nonce becomes a store key, `npm audit` 0 vulnerabilities.
+- `SECURITY.md` now lists the in-repo security gates and the supported lines (2.4.x / 2.3.x / 2.2.x).
+- Clippy on CI's stable flagged `bytes.len() % 2 != 0` (receipt and Wompi hex decoders); both now use `is_multiple_of`.
+
+### Not in this crate
+
+- No Upstash REST store and no web-framework adapters: `ChallengeStore` is the seam for your backend. The TypeScript repo has both for reference.
+- The API is synchronous; wrap calls in `spawn_blocking` inside an async server if your store does blocking I/O.
+- Not published to crates.io yet (path/git dependency).
+
+### Not changed
+
+- Protocol `2.2`, receipt format `c402-receipt-v1`, every `SettleReason` value and HTTP mapping. The TypeScript package version moves to 2.4.0 to track the repository; no TypeScript behaviour changed in this release.
+
 ## 2.3.0
 
 Toolchain and test-hardening release. No wire-format change: protocol stays `2.2` and receipts stay `c402-receipt-v1`. It also closes one more money-losing outage path in the same family the 2.2 audit fixed.

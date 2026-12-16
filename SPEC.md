@@ -191,7 +191,7 @@ expiresAt=<challenge expiry, RFC 3339>
 
 **Rule (2.2): the canonical form is LF-only.** A reader of the text form MUST strip a UTF-8 BOM and normalise CRLF or lone CR to LF before verifying. Windows editors, PowerShell redirection and `core.autocrlf=true` all produce CRLF; a receipt that fails because of a line ending is a portability defect, not a signature failure. The repository enforces LF in `.gitattributes`.
 
-Reference implementations: `src/receipt.ts` (issuer, verifier, and `verifyReceiptText`) and `rust/c402-verify` (offline verifier, `verify_receipt_text`). Both assert the same test vector, including CRLF and BOM variants, so a receipt signed by one verifies in the other on either platform.
+Reference implementations: `src/receipt.ts` (issuer, verifier, and `verifyReceiptText`), `rust/c402/src/receipt.rs` (Rust issuer + verifier) and `rust/c402-verify` (offline verifier, `verify_receipt_text`). All three assert the same test vector, including CRLF and BOM variants, so a receipt signed by one verifies in the others on any platform.
 
 ## 6. Reference implementation
 
@@ -210,6 +210,7 @@ This repository ships a runnable, framework-agnostic TypeScript implementation, 
 | `src/stores/upstash-rest.ts` | production store, real `SET ... NX`, `releaseClaim` |
 | `src/stores/memory.ts` | in-process store for tests and single-instance deployments |
 | `src/subscriptions.ts` | P3 API tier purchases over the same flow |
+| `rust/c402/` | Rust reference core: challenge lifecycle, settlement, ledger, Wompi, http, discovery, receipts |
 | `rust/c402-verify/` | dependency-light Rust verifier for receipts |
 | `adapters/next/` | copy-paste wiring for Next.js App Router |
 

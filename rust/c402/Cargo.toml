@@ -1,0 +1,18 @@
+[package]
+name = "c402"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+description = "c402 - Colombian HTTP 402 fiat payment protocol: reference core in Rust (challenge lifecycle, settlement, ledger, Wompi, receipts, discovery)"
+license = "MIT"
+repository = "https://github.com/MCPVOT/c402"
+keywords = ["c402", "http-402", "payments", "colombia", "wompi"]
+categories = ["authentication", "web-programming"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+hmac = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }

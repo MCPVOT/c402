@@ -60,9 +60,9 @@ to "two-key" releasing without a paid plan.
 
 The workflow then checks that the tag equals `v<package.json version>`, runs
 lint, format check, typecheck, the 127 TypeScript tests with coverage
-thresholds, the build and the 17 Rust tests, and publishes with `--provenance
---access public`. `npm publish` also runs `prepublishOnly`, which repeats the
-same gates locally.
+thresholds, the build, the 17 `c402-verify` tests and the 55 `c402` core tests,
+and publishes with `--provenance --access public`. `npm publish` also runs
+`prepublishOnly`, which repeats the same gates locally.
 
 Manual run for an existing tag:
 

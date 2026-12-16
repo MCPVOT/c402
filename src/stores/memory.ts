@@ -1,6 +1,9 @@
 import type { Challenge, ChallengeStore } from '../types.js'
 
-interface Entry { value: unknown; expiresAt: number }
+interface Entry {
+  value: unknown
+  expiresAt: number
+}
 
 /**
  * In-process store for tests, local development and single-instance deployments.
@@ -16,7 +19,10 @@ export class MemoryStore implements ChallengeStore {
   private read<T>(key: string): T | null {
     const e = this.map.get(key)
     if (!e) return null
-    if (e.expiresAt <= Date.now()) { this.map.delete(key); return null }
+    if (e.expiresAt <= Date.now()) {
+      this.map.delete(key)
+      return null
+    }
     return e.value as T
   }
 

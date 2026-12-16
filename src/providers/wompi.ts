@@ -18,14 +18,20 @@ export const WOMPI_CHECKSUM_HEADER = 'x-event-checksum'
 
 /** SHA-256(rawBody + eventsSecret) as lowercase hex. */
 export function computeEventChecksum(rawBody: string, eventsSecret: string): string {
-  return createHash('sha256').update(rawBody + eventsSecret).digest('hex')
+  return createHash('sha256')
+    .update(rawBody + eventsSecret)
+    .digest('hex')
 }
 
 /**
  * Verify the Wompi event checksum over the RAW request body.
  * Constant-time comparison; returns false for any malformed input.
  */
-export function verifyEventChecksum(rawBody: string, checksum: string | null | undefined, eventsSecret: string): boolean {
+export function verifyEventChecksum(
+  rawBody: string,
+  checksum: string | null | undefined,
+  eventsSecret: string,
+): boolean {
   if (!checksum || !eventsSecret) return false
   const expected = computeEventChecksum(rawBody, eventsSecret)
   if (!/^[0-9a-f]+$/i.test(checksum)) return false

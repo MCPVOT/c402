@@ -18,7 +18,10 @@ const OUTSTANDING_PREFIX = 'c402:outstanding:'
 type OutstandingIndex = Record<string, number>
 
 export class ChallengeLimitError extends Error {
-  constructor(public readonly outstanding: number, public readonly limit: number) {
+  constructor(
+    public readonly outstanding: number,
+    public readonly limit: number,
+  ) {
     super(`c402: too many unpaid challenges (${outstanding}/${limit})`)
     this.name = 'ChallengeLimitError'
   }
@@ -41,7 +44,7 @@ export interface CreateChallengeOptions {
  * anti-flood mitigation and `put` fails closed anyway when the store is down.
  */
 async function readLiveOutstanding(store: ChallengeStore, key: string, now: number): Promise<OutstandingIndex> {
-  let index: OutstandingIndex = {}
+  let index: OutstandingIndex
   try {
     index = (await store.getJson<OutstandingIndex>(key)) ?? {}
   } catch {
@@ -54,7 +57,12 @@ async function readLiveOutstanding(store: ChallengeStore, key: string, now: numb
   return live
 }
 
-async function clearOutstanding(store: ChallengeStore, apiKeyId: string, nonce: string, ttlSeconds: number): Promise<void> {
+async function clearOutstanding(
+  store: ChallengeStore,
+  apiKeyId: string,
+  nonce: string,
+  ttlSeconds: number,
+): Promise<void> {
   const key = OUTSTANDING_PREFIX + apiKeyId
   try {
     const index = (await store.getJson<OutstandingIndex>(key)) ?? {}
@@ -80,7 +88,8 @@ export async function createChallenge(
   calls: number,
   opts: CreateChallengeOptions = {},
 ): Promise<Challenge> {
-  if (!isValidAmountCents(amountCents)) throw new RangeError('c402: amountCents must be a positive integer in minor units')
+  if (!isValidAmountCents(amountCents))
+    throw new RangeError('c402: amountCents must be a positive integer in minor units')
   if (!Number.isSafeInteger(calls) || calls <= 0) throw new RangeError('c402: calls must be a positive integer')
 
   const ttl = opts.ttlSeconds ?? DEFAULT_CONFIG.challengeTtlSeconds
@@ -214,7 +223,14 @@ export async function settleAndGrant(params: SettleParams): Promise<SettleResult
   } catch {
     return { ok: false, reason: 'store_unavailable', challenge }
   }
-  if (!claimed) return { ok: false, reason: 'claim_lost', challenge }
+  if (!claimed) {
+    // `false` from claimOnce only means "another delivery won" when the store
+    // is answering. A store that could not perform the SET NX reports itself
+    // unavailable; answering claim_lost there would tell the provider the
+    // delivery was handled (200) and drop a payment for a real challenge.
+    if (store.available === false) return { ok: false, reason: 'store_unavailable', challenge }
+    return { ok: false, reason: 'claim_lost', challenge }
+  }
 
   let granted: number
   try {
@@ -232,11 +248,7 @@ export async function settleAndGrant(params: SettleParams): Promise<SettleResult
   }
 
   try {
-    await store.patch(
-      nonce,
-      { paid: true, settledTransactionId: event.transactionId },
-      cfg.auditTtlSeconds,
-    )
+    await store.patch(nonce, { paid: true, settledTransactionId: event.transactionId }, cfg.auditTtlSeconds)
   } catch {
     // Credits are granted and the claim holds; the audit flag is best effort.
   }

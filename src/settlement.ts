@@ -24,11 +24,7 @@ export const DEFAULT_SETTLEABLE_STATUSES: readonly string[] = ['APPROVED', 'COMP
  *
  * Never trust the checkout URL, the reference, or client claims.
  */
-export function verifySettlement(
-  challenge: Challenge,
-  event: SettlementEvent,
-  opts: VerifyOptions = {},
-): VerifyResult {
+export function verifySettlement(challenge: Challenge, event: SettlementEvent, opts: VerifyOptions = {}): VerifyResult {
   const allowed = opts.allowedStatuses ?? DEFAULT_SETTLEABLE_STATUSES
   const now = opts.now ?? Date.now()
   const grace = opts.graceSeconds ?? 86400

@@ -109,8 +109,7 @@ export interface CreditLedger {
 }
 
 export type SettleResult =
-  | { ok: true; granted: number; challenge: Challenge }
-  | { ok: false; reason: SettleReason; challenge: Challenge | null }
+  { ok: true; granted: number; challenge: Challenge } | { ok: false; reason: SettleReason; challenge: Challenge | null }
 
 export type SettleReason =
   | 'store_unavailable'

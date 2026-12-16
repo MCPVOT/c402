@@ -102,11 +102,7 @@ function isIsoTimestamp(value: unknown): value is string {
  * receipt is proof of a past settlement, and a caller that needs "is this grant
  * still usable" should compare its own clock against the embedded fields.
  */
-export function verifyReceipt(
-  receipt: unknown,
-  secret: string,
-  opts: { now?: number } = {},
-): ReceiptVerification {
+export function verifyReceipt(receipt: unknown, secret: string, opts: { now?: number } = {}): ReceiptVerification {
   if (!secret) return { ok: false, reason: 'malformed' }
   if (typeof receipt !== 'object' || receipt === null) return { ok: false, reason: 'malformed' }
 
@@ -114,15 +110,22 @@ export function verifyReceipt(
   if (r.v !== RECEIPT_VERSION) return { ok: false, reason: 'bad_version' }
 
   if (
-    typeof r.nonce !== 'string' || r.nonce.length === 0 ||
-    typeof r.keyHash !== 'string' || !/^[0-9a-f]{64}$/i.test(r.keyHash) ||
-    !isSafeInteger(r.amountCents) || r.amountCents <= 0 ||
-    typeof r.currency !== 'string' || r.currency.length === 0 ||
-    !isSafeInteger(r.calls) || r.calls <= 0 ||
-    typeof r.transactionId !== 'string' || r.transactionId.length === 0 ||
+    typeof r.nonce !== 'string' ||
+    r.nonce.length === 0 ||
+    typeof r.keyHash !== 'string' ||
+    !/^[0-9a-f]{64}$/i.test(r.keyHash) ||
+    !isSafeInteger(r.amountCents) ||
+    r.amountCents <= 0 ||
+    typeof r.currency !== 'string' ||
+    r.currency.length === 0 ||
+    !isSafeInteger(r.calls) ||
+    r.calls <= 0 ||
+    typeof r.transactionId !== 'string' ||
+    r.transactionId.length === 0 ||
     !isIsoTimestamp(r.paidAt) ||
     !isIsoTimestamp(r.expiresAt) ||
-    typeof r.sig !== 'string' || !/^[0-9a-f]{64}$/i.test(r.sig)
+    typeof r.sig !== 'string' ||
+    !/^[0-9a-f]{64}$/i.test(r.sig)
   ) {
     return { ok: false, reason: 'malformed' }
   }
@@ -158,7 +161,10 @@ export function verifyReceipt(
  * verification for a reason that has nothing to do with the signature.
  */
 export function normalizeReceiptText(text: string): string {
-  return text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '')
+  return text
+    .replace(/^\uFEFF/, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n+$/, '')
 }
 
 export interface ParsedReceiptText {
@@ -200,11 +206,7 @@ export function parseReceiptText(text: string): ParsedReceiptText | null {
 }
 
 /** Verify a receipt in its text form, tolerating CRLF and a UTF-8 BOM. */
-export function verifyReceiptText(
-  text: string,
-  secret: string,
-  opts: { now?: number } = {},
-): ReceiptVerification {
+export function verifyReceiptText(text: string, secret: string, opts: { now?: number } = {}): ReceiptVerification {
   const parsed = parseReceiptText(text)
   if (!parsed) return { ok: false, reason: 'malformed' }
   return verifyReceipt({ v: RECEIPT_VERSION, ...parsed.payload, sig: parsed.sig }, secret, opts)

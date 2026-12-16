@@ -17,7 +17,9 @@ export class StoreCreditLedger implements CreditLedger {
     private readonly ttlSeconds: number = DEFAULT_TTL_SECONDS,
   ) {}
 
-  private key(apiKeyId: string): string { return CREDITS_PREFIX + apiKeyId }
+  private key(apiKeyId: string): string {
+    return CREDITS_PREFIX + apiKeyId
+  }
 
   async add(apiKeyId: string, credits: number): Promise<number> {
     if (!Number.isSafeInteger(credits) || credits <= 0) throw new RangeError('credits must be a positive integer')

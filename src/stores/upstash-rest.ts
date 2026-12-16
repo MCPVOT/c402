@@ -27,7 +27,9 @@ export class UpstashRestStore implements ChallengeStore {
     this.timeoutMs = opts.timeoutMs ?? 3000
   }
 
-  get available(): boolean { return this.healthy }
+  get available(): boolean {
+    return this.healthy
+  }
 
   private async call(path: string, init?: RequestInit): Promise<unknown | null> {
     try {
@@ -50,7 +52,11 @@ export class UpstashRestStore implements ChallengeStore {
     const key = encodeURIComponent(`c402:challenge:${challenge.nonce}`)
     const value = encodeURIComponent(JSON.stringify(challenge))
     const res = await this.call(`set/${key}/${value}?EX=${ttlSeconds}&NX=true`)
-    if (res !== 'OK') throw new Error('c402: challenge nonce already exists')
+    if (res === 'OK') return
+    // A nil reply to SET NX means the nonce exists; a failed call means the
+    // store is down. Reporting the second as "already exists" hides an outage.
+    if (this.healthy) throw new Error('c402: challenge nonce already exists')
+    throw new Error('c402: challenge store unavailable')
   }
 
   async get(nonce: string): Promise<Challenge | null> {
@@ -61,7 +67,9 @@ export class UpstashRestStore implements ChallengeStore {
       const parsed = JSON.parse(res) as Challenge
       if (typeof parsed?.nonce !== 'string' || !Number.isSafeInteger(parsed?.amountCents)) return null
       return parsed
-    } catch { return null }
+    } catch {
+      return null
+    }
   }
 
   async patch(nonce: string, fields: Partial<Challenge>, ttlSeconds: number): Promise<void> {
@@ -75,6 +83,10 @@ export class UpstashRestStore implements ChallengeStore {
   async claimOnce(nonce: string, ttlSeconds: number): Promise<boolean> {
     const key = encodeURIComponent(`c402:paid:${nonce}`)
     const res = await this.call(`set/${key}/${Date.now()}?EX=${ttlSeconds}&NX=true`)
+    // SET NX returns nil both when the key exists and when the call failed.
+    // Only the second is an outage, and it MUST throw: a `false` here would
+    // travel back as claim_lost and a paid challenge would be dropped.
+    if (res === null && !this.healthy) throw new Error('c402: claim store unavailable')
     return res === 'OK'
   }
 
@@ -99,7 +111,11 @@ export class UpstashRestStore implements ChallengeStore {
   async getJson<T>(key: string): Promise<T | null> {
     const res = await this.call(`get/${encodeURIComponent(key)}`)
     if (typeof res !== 'string') return null
-    try { return JSON.parse(res) as T } catch { return null }
+    try {
+      return JSON.parse(res) as T
+    } catch {
+      return null
+    }
   }
 
   async getNumber(key: string): Promise<number | null> {

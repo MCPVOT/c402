@@ -42,11 +42,7 @@ export function getTierPriceCents(tier: ApiTier): number {
   return copToCents(API_TIERS[tier].priceCop)
 }
 
-export async function recordPurchase(
-  store: ChallengeStore,
-  purchaseId: string,
-  details: TierPurchase,
-): Promise<void> {
+export async function recordPurchase(store: ChallengeStore, purchaseId: string, details: TierPurchase): Promise<void> {
   await store.setJson(PURCHASE_PREFIX + purchaseId, details, PURCHASE_TTL)
 }
 
@@ -66,7 +62,10 @@ export async function activateTier(
     activatedAt: new Date(now).toISOString(),
     expiresAt: new Date(now + days * 86400 * 1000).toISOString(),
   }
-  await store.setJson(TIER_PREFIX + purchase.apiKeyId, active, TIER_TTL)
+  // The record must outlive the tier itself: a 60-day activation stored under
+  // the fixed 40-day TTL would vanish while the tier is still active.
+  const ttlSeconds = Math.max(TIER_TTL, (days + 1) * 86400)
+  await store.setJson(TIER_PREFIX + purchase.apiKeyId, active, ttlSeconds)
   await recordPurchase(store, purchaseId, { ...purchase, paidAt: new Date(now).toISOString() })
   return active
 }

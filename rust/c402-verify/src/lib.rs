@@ -60,7 +60,9 @@ impl std::fmt::Display for VerifyError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             VerifyError::BadSignature => write!(f, "receipt signature does not match"),
-            VerifyError::MalformedSignature => write!(f, "receipt signature is not 64 hex characters"),
+            VerifyError::MalformedSignature => {
+                write!(f, "receipt signature is not 64 hex characters")
+            }
             VerifyError::MalformedReceipt => write!(f, "receipt fields are malformed"),
         }
     }
@@ -99,7 +101,11 @@ pub fn sign(payload: &ReceiptPayload, secret: &[u8]) -> String {
 }
 
 /// Verify a receipt signature. Constant-time on the MAC comparison.
-pub fn verify(payload: &ReceiptPayload, signature_hex: &str, secret: &[u8]) -> Result<(), VerifyError> {
+pub fn verify(
+    payload: &ReceiptPayload,
+    signature_hex: &str,
+    secret: &[u8],
+) -> Result<(), VerifyError> {
     if payload.nonce.is_empty()
         || payload.key_hash.len() != 64
         || payload.amount_cents <= 0
@@ -118,7 +124,11 @@ pub fn verify(payload: &ReceiptPayload, signature_hex: &str, secret: &[u8]) -> R
 ///
 /// This is the entry point for receipts that arrive as bytes (a file, a header,
 /// a log line): rebuild nothing, verify exactly what the issuer signed.
-pub fn verify_canonical(input: &str, signature_hex: &str, secret: &[u8]) -> Result<(), VerifyError> {
+pub fn verify_canonical(
+    input: &str,
+    signature_hex: &str,
+    secret: &[u8],
+) -> Result<(), VerifyError> {
     let signature = hex_decode(signature_hex).ok_or(VerifyError::MalformedSignature)?;
     if signature.len() != 32 {
         return Err(VerifyError::MalformedSignature);
@@ -148,8 +158,12 @@ pub fn normalize_receipt_text(text: &str) -> String {
 /// Verify a receipt in its text form: the canonical lines, then `sig=<hex>`.
 pub fn verify_receipt_text(text: &str, secret: &[u8]) -> Result<(), VerifyError> {
     let normalized = normalize_receipt_text(text);
-    let (input, sig_line) = normalized.rsplit_once('\n').ok_or(VerifyError::MalformedReceipt)?;
-    let sig = sig_line.strip_prefix("sig=").ok_or(VerifyError::MalformedReceipt)?;
+    let (input, sig_line) = normalized
+        .rsplit_once('\n')
+        .ok_or(VerifyError::MalformedReceipt)?;
+    let sig = sig_line
+        .strip_prefix("sig=")
+        .ok_or(VerifyError::MalformedReceipt)?;
     if !input.starts_with(RECEIPT_VERSION) {
         return Err(VerifyError::MalformedReceipt);
     }

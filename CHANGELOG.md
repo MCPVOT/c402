@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.3.0
+
+Toolchain and test-hardening release. No wire-format change: protocol stays `2.2` and receipts stay `c402-receipt-v1`. It also closes one more money-losing outage path in the same family the 2.2 audit fixed.
+
+### Fixed
+
+1. **A store outage on the settlement claim was reported as a lost race, dropping a paid challenge.** `SET ... NX` answers nil both when the key already exists and when the call itself failed. `UpstashRestStore.claimOnce` turned that second case into `false`, and `settleAndGrant` mapped `false` to `claim_lost`, which adapters answer with `200` (no retry) - so a payment for a real challenge was acknowledged and lost during an outage. `claimOnce` now throws when the call failed, and `settleAndGrant` returns `store_unavailable` whenever the store reports itself unavailable after a `false` claim. Regression: `tests/upstash.test.ts`, "a store outage on claimOnce is store_unavailable, not claim_lost".
+2. **`UpstashRestStore.put` reported an outage as "nonce already exists".** The same nil reply is now split: a healthy store means a duplicate nonce, a failed call means `store unavailable`, so the caller can fail closed instead of telling a buyer their payment reference collided.
+3. **A tier activation longer than 40 days expired its own record.** `activateTier(..., days)` stored the tier under a fixed 40-day TTL, so a 60-day activation disappeared on day 40. The TTL now follows the activation length (`max(TIER_TTL, (days + 1) * 86400)`).
+4. **ESLint `no-useless-assignment` in `createChallenge`'s outstanding sweep and the Next.js gateway.** Dead initialisers removed; behaviour unchanged.
+
+### Added
+
+- **The production store now has a test suite.** `tests/upstash.test.ts` (20 tests) drives `UpstashRestStore` through a scripted `fetch`: `SET ... EX ... NX` on `put` and `claimOnce`, nil-with-healthy-store vs failed-call, `available` flipping on transport and non-2xx failures, `patch` merge, `releaseClaim` DEL, `incr` + `expire`, JSON round-trips, and the claim-outage regression. Coverage of `src/stores/upstash-rest.ts` went from 43.9% to 96.8%.
+- **`tests/subscriptions.test.ts` (6 tests)** covers tier prices in centavos, `isValidTier` against prototype keys, purchase round-trip and activation TTLs. `src/subscriptions.ts` was at 0% coverage.
+- **Coverage gate.** `npm run test:coverage` (v8) with floors just under the measured suite: statements 90, branches 85, functions 92, lines 95. CI fails on a regression.
+- **Lint and format gates.** ESLint 10 flat config (`typescript-eslint` recommended + `consistent-type-imports`, `eqeqeq`, `prefer-const`) and Prettier 3 (`npm run lint`, `npm run format:check`), `.editorconfig`, `.prettierignore`. `prepublishOnly` now runs lint and format too.
+- **CI:** Node 20 / 22 / 24 (full OS matrix on 24, floors on 20 and 22), `npm ci` from the lockfile instead of `npm install`, lint + format + typecheck + coverage + build + the runnable demo, `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, and an MSRV job on the declared Rust 1.75.
+- **Dependabot** for npm, cargo and GitHub Actions (weekly, dev-deps grouped).
+- **Package metadata:** `homepage`, `bugs`, `author`, `publishConfig` (`access: public`, `provenance: true`), and the `tsconfig`/`vitest` configs are linted like the source.
+
+### Changed
+
+- **Dependencies refreshed and the audit is clean.** `vitest` 2.1.9 -> 5.1.2, `@types/node` 22 -> 24, `typescript` pinned to 5.9.x. `npm audit` reports **0 vulnerabilities** (was 7: 2 critical, 2 high, 3 moderate - all in the vitest 2 tree: tinypool, vite, esbuild, source-map-js, @vitest/mocker).
+- Sources, tests and adapters are Prettier-formatted (style only; no behaviour change).
+- `rust/c402-verify` is rustfmt-clean and the `cargo fmt --check` gate is now in CI.
+
+### Not changed
+
+- Protocol version `2.2`, receipt format `c402-receipt-v1`, every `SettleReason` value and every HTTP mapping stay exactly as 2.2 shipped them.
+
 ## 2.2.0
 
 Second security and correctness release. Version 2.1 fixed the defects it knew about and then claimed the implementation was audited; re-auditing the 2.1 code found four more, three of which lose money. Each is fixed with a regression test. The protocol also gains the pieces an unattended agent needs: discovery, payment status, version negotiation and signed receipts (roadmap P5).

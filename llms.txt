@@ -1,0 +1,40 @@
+# c402 — HTTP 402 for Colombian fiat
+
+> c402 is a machine-readable payment negotiation layer for HTTP 402 over Colombian rails
+> (Wompi, PSE, Nequi, Daviplata, Bancolombia transfer). Amounts are integer centavos (COP x 100).
+> Companion to x402 (stablecoins); c402 is the fiat side. Draft standard, production-proven at xpequi.xyz.
+
+## Read first
+- SPEC.md — normative protocol 2.2: challenge, settlement order, security requirements, receipts
+- CONFORMANCE.md — MUST checklist every implementation is judged against
+- CHANGELOG.md — 2.3.0 toolchain + claim-outage fix; 2.2.0 money-losing defects and proofs
+- docs/AUDIT-2.2.md — findings, probe output, severities
+- SECURITY.md — private disclosure and scope
+
+## Reference implementation (TypeScript)
+- src/challenge.ts — createChallenge, settleAndGrant, authorizeRetry
+- src/settlement.ts — verifySettlement (status, amount, currency, grace)
+- src/ledger.ts — StoreCreditLedger (atomic incr + compensating rollback)
+- src/stores/upstash-rest.ts — production store (real SET ... NX, releaseClaim, available flag)
+- src/http.ts — X-402-Challenge header encode/parse, version negotiation
+- src/discovery.ts — /.well-known/c402.json and payment status projection
+- src/receipt.ts — c402-receipt-v1 HMAC-SHA256 sign/verify (CRLF/BOM safe text form)
+- src/providers/wompi.ts — checksum (SHA-256(rawBody + secret)), event parsing, checkout URL
+- adapters/next/ — copy-paste App Router gateway and webhook route
+- rust/c402-verify — offline receipt verifier, same test vector as TypeScript
+
+## Rules an agent must not break
+- amounts are integer centavos, never pesos; exact integer equality on settlement
+- claim the nonce with SET ... NX before granting; release the claim if the grant fails
+- a store outage is store_unavailable (503 + Retry-After), never unknown_challenge and never claim_lost
+- retry window >= settlement grace (default 24h both)
+- nonces match [A-Za-z0-9_-]{8,128}; references are c402_<nonce>
+
+## Commands
+npm install && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
+npm run demo  (offline, no credentials)
+cd rust/c402-verify && cargo test
+
+## Links
+- Repository: https://github.com/MCPVOT/c402
+- Author: AI Architek (MCPVOT) — https://mcpvot.github.io

@@ -2,7 +2,7 @@
 name = "c402"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.75"
+rust-version = "1.89"
 description = "c402 - Colombian HTTP 402 fiat payment protocol: reference core in Rust (challenge lifecycle, settlement, ledger, Wompi, receipts, discovery)"
 license = "MIT"
 repository = "https://github.com/MCPVOT/c402"

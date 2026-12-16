@@ -9,7 +9,7 @@
 - **`rust/c402` crate** (package `c402` 0.1.0, MIT): `create_challenge`, `settle_and_grant`, `authorize_retry`, `verify_settlement`, `StoreCreditLedger`, Wompi checksum (SHA-256 over raw body, constant time) and event parsing, `X-402-Challenge` payload encode/parse with version negotiation, discovery document and payment-status projection, `c402-receipt-v1` sign + verify with the CRLF/BOM-safe text form, fail-closed gateway decision, and an in-process `MemoryStore`.
 - **55 Rust tests** in `rust/c402/tests/`: challenge lifecycle and the per-key cap (expired challenges pruned), settlement verification rules, the outage/claim/grant defect family, the shared receipt vector, the Wompi/HTTP/discovery surface and store conformance (32 threads racing `claim_once` produce exactly one winner).
 - The store contract makes the outage distinction explicit: `Err(StoreError)` is a store outage (`store_unavailable`, 503 + Retry-After), `Ok(false)` from `claim_once` is a lost race (`claim_lost`, 200). The 2.3.0 TypeScript defect (nil from `SET ... NX` collapsed into `false`) cannot be expressed in the Rust API.
-- CI jobs for the Rust core on Linux and Windows (`cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`).
+- CI jobs for the Rust core on Linux and Windows (`cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`) and an MSRV job on the declared Rust 1.89 (uuid 1.29 needs it; `c402-verify` stays at 1.75).
 - `rust/c402/README.md`, README "Rust implementation" section, SPEC §6 entry.
 
 ### Not in this crate

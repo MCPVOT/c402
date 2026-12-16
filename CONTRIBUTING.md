@@ -14,16 +14,16 @@ keeps the guarantees in [SPEC.md](./SPEC.md) true, not by whether it compiles.
 4. **Run the gates.**
 
 ```bash
-npm install
-npm run typecheck
-npm test
-npm run build
-cd rust/c402-verify && cargo test
+npm ci
+npm run lint && npm run format:check && npm run typecheck && npm run test:coverage && npm run build
+cd rust/c402        && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd rust/c402-verify && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
 5. **Open a PR.** Branch from `main`, never push to `main` directly. CI runs the
-   TypeScript suite on Linux, macOS and Windows and the Rust vector on Linux and
-   Windows.
+   TypeScript suite on Node 20 / 22 / 24 across Linux, macOS and Windows, both
+   Rust suites (incl. their MSRV jobs), and the security workflow (`npm audit`,
+   `cargo audit`, CodeQL).
 
 ## What needs a test
 
@@ -36,9 +36,11 @@ Any change to:
 - the receipt canonical form or its version tag,
 - an error reason that an adapter maps to an HTTP status.
 
-A change to the receipt canonical form must update **both**
-`tests/receipt.test.ts` and `rust/c402-verify/tests/vector.rs`; they assert the
-same signature hex on purpose.
+A change to the receipt canonical form must update **all three** suites:
+`tests/receipt.test.ts`, `rust/c402/tests/receipt_test.rs` and
+`rust/c402-verify/tests/vector.rs`; they assert the same signature hex on purpose.
+The Rust core's store contract (`Err(StoreError)` = outage, `Ok(false)` = lost
+race) must not be collapsed into a boolean — that is the 2.3.0 defect class.
 
 ## Style
 

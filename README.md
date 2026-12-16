@@ -42,8 +42,8 @@ Client                          Server (API)                    Wompi
 | | |
 |---|---|
 | Works today | challenge lifecycle, settlement with atomic claim, prepaid ledger, fail-closed gateway, Wompi provider, discovery, status, signed receipts |
-| Reference implementation | TypeScript core (`src/`), Next.js adapters, Rust receipt verifier |
-| Tested | 127 TypeScript tests, 17 Rust tests, CI on Linux / macOS / Windows (counts from the merge commit; CI runs the same commands) |
+| Reference implementation | TypeScript core (`src/`), Next.js adapters, Rust core (`rust/c402`), Rust receipt verifier (`rust/c402-verify`) |
+| Tested | 127 TypeScript tests, 72 Rust tests (`c402` 55 + `c402-verify` 17), CI on Linux / macOS / Windows (counts from the merge commit; CI runs the same commands) |
 | Not yet | Nequi-direct and Bancolombia-transfer providers (P6), x402 interop (P7), a hosted status service |
 
 The 2.2 release fixed four defects that lost money or locked users out. They are documented with the probe output that proved them, not as a claim that everything is fine: [docs/AUDIT-2.2.md](./docs/AUDIT-2.2.md).
@@ -89,7 +89,8 @@ npm run typecheck   # source + tests
 npm test            # 127 conformance tests
 npm run test:coverage   # same suite with v8 coverage + thresholds
 npm run build
-cd rust/c402-verify && cargo test   # 17 tests, cross-language vector
+cd rust/c402 && cargo test                 # 55 tests, Rust core
+cd rust/c402-verify && cargo test          # 17 tests, cross-language vector
 ```
 
 ## Wire it up
@@ -109,6 +110,27 @@ if (result.ok) {
 ```
 
 Copy the full wiring from [`adapters/next/`](./adapters/next) — a gateway that mints challenges and a Wompi webhook that settles them. Both import `c402-protocol`, so they work once copied into your app.
+
+## Rust implementation
+
+`rust/c402` is the same protocol in Rust: challenge creation, settlement, ledger, Wompi checksum, HTTP payload, discovery and receipts. The store is a trait (`ChallengeStore`) and errors mean an outage, which is exactly how the protocol separates a dropped payment from a lost race: `Err` is a `503`, `Ok(false)` from `claim_once` is a lost race.
+
+```rust
+use c402::challenge::{create_challenge, settle_and_grant, CreateChallengeOptions};
+use c402::ledger::StoreCreditLedger;
+use c402::MemoryStore;
+
+let store = MemoryStore::new();
+let challenge = create_challenge(&store, "key-1", 250_000, 50, &CreateChallengeOptions::default())?;
+let ledger = StoreCreditLedger::new(&store);
+let result = settle_and_grant(&store, &ledger, &event, None); // event: SettlementEvent from the webhook
+```
+
+```bash
+cd rust/c402 && cargo test   # 55 tests, including the shared receipt vector
+```
+
+See [`rust/c402/README.md`](./rust/c402/README.md). The crate is not published to crates.io yet; use it as a path/git dependency.
 
 ## Non-negotiables (enforced by the suite)
 
@@ -211,7 +233,7 @@ Three things carry a version, and mixing them up turns a format mismatch into a 
 
 | Field | Answers |
 |---|---|
-| `package.json` version (`2.3.0`) | which code you are running |
+| `package.json` version (`2.4.0`) | which code you are running |
 | protocol `version` (`2.2`) | which wire format the challenge uses; a different major is refused |
 | `c402-receipt-v1` | which receipt format; an unknown tag is refused, never guessed |
 
@@ -240,6 +262,7 @@ The canonical receipt form is LF-only, so readers normalise CRLF and a BOM befor
 | `src/stores/upstash-rest.ts` | production store: real `SET ... NX`, `releaseClaim` |
 | `src/stores/memory.ts` | in-process store for tests and single-instance deployments |
 | `examples/demo.mjs` | the runnable demo quoted above |
+| `rust/c402/` | Rust reference core: challenge lifecycle, settlement, ledger, Wompi, http, discovery, receipts |
 | `rust/c402-verify/` | offline receipt verifier, same vector as TypeScript |
 | `adapters/next/` | copy-paste App Router wiring |
 | `tests/defects.test.ts` | the six regressions that make 2.2 meaningful |
@@ -285,4 +308,4 @@ A change to the settlement order, the money unit, the claim primitive or the rec
 
 ---
 
-*Authored by [AI Architek](https://mcpvot.github.io) · MIT License · protocol 2.2 · package 2.3.0, December 2026*
+*Authored by [AI Architek](https://mcpvot.github.io) · MIT License · protocol 2.2 · package 2.4.0, December 2026*

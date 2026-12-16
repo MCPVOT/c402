@@ -76,3 +76,37 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.75.0
       - name: Cross-language receipt vector on the declared MSRV
         run: cargo test
+
+  rust-core:
+    name: rust core (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: rust/c402
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Formatting
+        run: cargo fmt --check
+      - name: Tests
+        run: cargo test
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+  rust-core-msrv:
+    name: rust core (msrv 1.75)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust/c402
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.75.0
+      - name: Rust core tests on the declared MSRV
+        run: cargo test

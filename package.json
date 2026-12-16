@@ -1,6 +1,6 @@
 {
   "name": "c402-protocol",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "c402 - Colombian HTTP 402 fiat payment standard for AI agents and pay-per-call APIs (Wompi/PSE/Nequi rails)",
   "license": "MIT",
   "type": "module",

@@ -28,7 +28,14 @@ npm run test:coverage
 npm run build
 node examples/demo.mjs
 cd rust/c402-verify && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd rust/c402 && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
+
+Supply-chain gates (`.github/workflows/security.yml`, every PR + weekly): `npm audit --audit-level=high`,
+`cargo audit` on both crates, CodeQL (`javascript-typescript`). A new dependency or advisory is a
+review item, not a footnote.
+
+MSRV: `rust/c402-verify` 1.75, `rust/c402` 1.89 (`uuid 1.29` / `getrandom 0.4`).
 
 ## Style
 - Prettier owns formatting (no semicolons, single quotes, width 120). Do not hand-format.

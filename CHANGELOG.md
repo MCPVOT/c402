@@ -12,6 +12,17 @@
 - CI jobs for the Rust core on Linux and Windows (`cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test`) and an MSRV job on the declared Rust 1.89 (uuid 1.29 needs it; `c402-verify` stays at 1.75).
 - `rust/c402/README.md`, README "Rust implementation" section, SPEC §6 entry.
 
+### Security review
+
+`docs/AUDIT-2.4.md` records the review behind this release, with findings and the checks that came back clean.
+
+- **Next.js gateway: a store failure during `deduct` escaped as an unhandled rejection (500) instead of fail-closed 503.** `checkC402` read the balance inside a `try` and then called `ledger.deduct()` outside one. The deduct is now wrapped and answers the same `503 + Retry-After + no-store` as every other outage path.
+- **New `security` workflow** (`.github/workflows/security.yml`): `npm audit --audit-level=high`, `cargo audit` via RustSec on both crates, and CodeQL (`javascript-typescript`), on every push / PR and weekly.
+- **Actions bumped to current majors** (`actions/checkout@v7`, `actions/setup-node@v7`); the release workflow now runs lint, format check, coverage and the Rust core tests before publishing.
+- Clean results verified rather than assumed: no `eval` / `new Function`, no `unsafe` (`#![forbid(unsafe_code)]`), no secrets in the tree (only synthetic test constants), constant-time comparisons in both languages, nonce charset enforced before a nonce becomes a store key, `npm audit` 0 vulnerabilities.
+- `SECURITY.md` now lists the in-repo security gates and the supported lines (2.4.x / 2.3.x / 2.2.x).
+- Clippy on CI's stable flagged `bytes.len() % 2 != 0` (receipt and Wompi hex decoders); both now use `is_multiple_of`.
+
 ### Not in this crate
 
 - No Upstash REST store and no web-framework adapters: `ChallengeStore` is the seam for your backend. The TypeScript repo has both for reference.

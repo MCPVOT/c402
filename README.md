@@ -3,13 +3,14 @@
 **HTTP 402 for Colombian fiat. Agents and apps pay per call in COP over the rails people already use — no wallet, no crypto, no card.**
 
 [![CI](https://github.com/MCPVOT/c402/actions/workflows/ci.yml/badge.svg)](https://github.com/MCPVOT/c402/actions/workflows/ci.yml)
+[![Security](https://github.com/MCPVOT/c402/actions/workflows/security.yml/badge.svg)](https://github.com/MCPVOT/c402/actions/workflows/security.yml)
 [![Status](https://img.shields.io/badge/status-draft_standard-00e5ff?style=flat-square&labelColor=0d1117)](./SPEC.md)
 [![Version](https://img.shields.io/badge/protocol-2.2-00ff88?style=flat-square&labelColor=0d1117)](./CHANGELOG.md)
 [![Platforms](https://img.shields.io/badge/CI-linux%20%7C%20macOS%20%7C%20windows-8b5cf6?style=flat-square&labelColor=0d1117)](#platforms)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00ff88?style=flat-square&labelColor=0d1117)](./LICENSE)
 [![Production](https://img.shields.io/badge/production--proven-xpequi.xyz-00ff88?style=flat-square&labelColor=0d1117)](https://xpequi.xyz)
 
-**Read next:** [Specification](./SPEC.md) (normative) · [Conformance](./CONFORMANCE.md) (certify your own stack) · [Audit](./docs/AUDIT-2.2.md) (what was broken, with proof) · [Security](./SECURITY.md) (reporting, scope) · [Changelog](./CHANGELOG.md)
+**Read next:** [Specification](./SPEC.md) (normative) · [Conformance](./CONFORMANCE.md) (certify your own stack) · [Audit 2.4](./docs/AUDIT-2.4.md) · [Audit 2.2](./docs/AUDIT-2.2.md) (what was broken, with proof) · [Security](./SECURITY.md) (reporting, scope, gates) · [Changelog](./CHANGELOG.md)
 
 ---
 

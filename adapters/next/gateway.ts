@@ -36,6 +36,19 @@ export interface C402GatewayDeps {
 
 export type C402Outcome = { kind: 'allow' } | { kind: 'response'; response: NextResponse }
 
+/** 503 + Retry-After + no-store: the store is unreachable, so fail closed. */
+function storeUnavailableResponse(): NextResponse {
+  return NextResponse.json(
+    {
+      error: 'challenge_store_unavailable',
+      code: 'C402_STORE_UNAVAILABLE',
+      recoverable: true,
+      suggestedAction: 'Retry shortly. The payment challenge store is unreachable.',
+    },
+    { status: 503, headers: { [C402_HEADERS.retryAfter]: '5', 'Cache-Control': 'no-store' } },
+  )
+}
+
 /**
  * Call before handling a FREE-tier request.
  * `apiKeyId` must be the authenticated key id - never a client-supplied value.
@@ -55,24 +68,21 @@ export async function checkC402(apiKeyId: string, deps: C402GatewayDeps): Promis
   const decision = decideAccess({ creditsRemaining: credits, storeAvailable, failClosed })
 
   if (decision.action === 'allow') {
-    const remaining = await ledger.deduct(apiKeyId)
+    let remaining: number
+    try {
+      remaining = await ledger.deduct(apiKeyId)
+    } catch {
+      // The store failed between the balance read and the deduct. Fail closed:
+      // serving the request would turn an outage into free traffic, and a 500
+      // would invite the caller to retry against a store that is down.
+      return { kind: 'response', response: storeUnavailableResponse() }
+    }
     if (remaining >= 0) return { kind: 'allow' }
     // raced to zero: fall through to a new challenge
   }
 
   if (decision.action === 'unavailable') {
-    return {
-      kind: 'response',
-      response: NextResponse.json(
-        {
-          error: 'challenge_store_unavailable',
-          code: 'C402_STORE_UNAVAILABLE',
-          recoverable: true,
-          suggestedAction: 'Retry shortly. The payment challenge store is unreachable.',
-        },
-        { status: 503, headers: { [C402_HEADERS.retryAfter]: '5', 'Cache-Control': 'no-store' } },
-      ),
-    }
+    return { kind: 'response', response: storeUnavailableResponse() }
   }
 
   const { amountCents, calls } = calculatePrice(MIN_CALLS_FOR_CHALLENGE)
@@ -82,13 +92,7 @@ export async function checkC402(apiKeyId: string, deps: C402GatewayDeps): Promis
     challenge = await createChallenge(deps.store, apiKeyId, amountCents, calls)
   } catch {
     // Store failed during minting: fail closed, same as above.
-    return {
-      kind: 'response',
-      response: NextResponse.json(
-        { error: 'challenge_store_unavailable', code: 'C402_STORE_UNAVAILABLE', recoverable: true },
-        { status: 503, headers: { [C402_HEADERS.retryAfter]: '5', 'Cache-Control': 'no-store' } },
-      ),
-    }
+    return { kind: 'response', response: storeUnavailableResponse() }
   }
 
   const paymentUrl = buildCheckoutUrl({

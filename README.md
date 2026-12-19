@@ -18,23 +18,9 @@ HTTP 402 sat unused for thirty years. [x402](https://x402.org) gave it stablecoi
 
 An agent that hits a paid endpoint gets a machine-readable challenge: how much, in what unit, for how many calls, until when, and where to pay. It pays in a browser or an app, the provider webhooks the server, and the retry carries a payment id instead of a card.
 
-```
-Client                          Server (API)                    Wompi
-  |  GET /v1/resource            |                              |
-  | ---------------------------> |                              |
-  |  402 + X-402-Challenge       |                              |
-  | <--------------------------  |  nonce, amountCents, TTL     |
-  |                              |                              |
-  |  open paymentUrl (PSE / Nequi / card / Bancolombia) ------> |
-  |                              |  webhook: transaction.updated|
-  |                              | <----------------------------|
-  |                              |  verify amount + currency    |
-  |                              |  atomic claim (SET NX)       |
-  |  retry + X-402-Payment-Id    |  grant credits               |
-  | ---------------------------> |                              |
-  |  200 + data (+ receipt)      |                              |
-  | <--------------------------  |                              |
-```
+<p align="center"><img src="./assets/flow.svg" alt="c402 flow: 01 CHALLENGE (GET /v1/resource, 402 + X-402-Challenge) → 02 PAY (paymentUrl: PSE, Nequi, Daviplata, Bancolombia, card) → 03 SETTLE (webhook, verify amount + currency, SET … NX claim, grant credits → receipt) → 04 RETRY (GET + X-402-Payment-Id, 200 + data + c402-receipt-v1). Below: offline receipt verification and the fail-closed rules. A packet walks the four hops in order." width="100%"></p>
+
+*A packet walks the four hops in order: **challenge** → **pay** → **settle** → **retry**; the receipt is then verified offline by anyone holding the secret. The diagram holds still under `prefers-reduced-motion` and still reads as a map.*
 
 ## Status
 
@@ -48,6 +34,8 @@ Client                          Server (API)                    Wompi
 | Not yet | Nequi-direct and Bancolombia-transfer providers (P6), x402 interop (P7), a hosted status service |
 
 The 2.2 release fixed four defects that lost money or locked users out. They are documented with the probe output that proved them, not as a claim that everything is fine: [docs/AUDIT-2.2.md](./docs/AUDIT-2.2.md).
+
+2.3 added the gates that keep it honest — ESLint and Prettier, v8 coverage floors (90/85/92/95), Node 20/22/24, Dependabot — and closed one more dropped-payment path. 2.4 added the Rust core (`rust/c402`, 55 tests), the `security` workflow (`npm audit`, `cargo audit`, CodeQL) and a fresh review: [docs/AUDIT-2.4.md](./docs/AUDIT-2.4.md).
 
 ## 60-second demo
 
@@ -264,6 +252,7 @@ The canonical receipt form is LF-only, so readers normalise CRLF and a BOM befor
 | `src/stores/memory.ts` | in-process store for tests and single-instance deployments |
 | `examples/demo.mjs` | the runnable demo quoted above |
 | `rust/c402/` | Rust reference core: challenge lifecycle, settlement, ledger, Wompi, http, discovery, receipts |
+| `rust/c402/README.md` | the Rust core's own README — store trait, MSRV 1.89, what is not in the crate |
 | `rust/c402-verify/` | offline receipt verifier, same vector as TypeScript |
 | `adapters/next/` | copy-paste App Router wiring |
 | `tests/defects.test.ts` | the six regressions that make 2.2 meaningful |
@@ -271,6 +260,9 @@ The canonical receipt form is LF-only, so readers normalise CRLF and a BOM befor
 | `tests/subscriptions.test.ts` | tier prices, activation records and TTLs |
 | `eslint.config.js` · `.prettierrc.json` · `vitest.config.ts` | lint, format and coverage gates |
 | `docs/AUDIT-2.2.md` | findings, probe output, severity, clean results |
+| `docs/AUDIT-2.4.md` | the review behind 2.4: gateway `deduct` outage, supply-chain gates, what came back clean |
+| `.github/workflows/security.yml` | `npm audit`, `cargo audit` on both crates, CodeQL — every PR and weekly |
+| `assets/flow.svg` | the animated flow diagram at the top of this file |
 | `docs/RELEASING.md` | publishing with OIDC Trusted Publishing; the tokenless path |
 | `SPEC.md` · `CONFORMANCE.md` · `CHANGELOG.md` | normative spec, checklist, history |
 | `SECURITY.md` · `CONTRIBUTING.md` | private disclosure and scope; the contribution loop |

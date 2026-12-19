@@ -17,6 +17,9 @@
 `docs/AUDIT-2.4.md` records the review behind this release, with findings and the checks that came back clean.
 
 - **Next.js gateway: a store failure during `deduct` escaped as an unhandled rejection (500) instead of fail-closed 503.** `checkC402` read the balance inside a `try` and then called `ledger.deduct()` outside one. The deduct is now wrapped and answers the same `503 + Retry-After + no-store` as every other outage path.
+- **`security` workflow: the `cargo-audit` jobs declare `checks: write`.** `rustsec/audit-check` posts its result
+  as a check run; without the permission the audit itself passed ("No vulnerabilities were found") and the job
+  still failed with "Resource not accessible by integration" on every push to `main`.
 - **New `security` workflow** (`.github/workflows/security.yml`): `npm audit --audit-level=high`, `cargo audit` via RustSec on both crates, and CodeQL (`javascript-typescript`), on every push / PR and weekly.
 - **Actions bumped to current majors** (`actions/checkout@v7`, `actions/setup-node@v7`); the release workflow now runs lint, format check, coverage and the Rust core tests before publishing.
 - Clean results verified rather than assumed: no `eval` / `new Function`, no `unsafe` (`#![forbid(unsafe_code)]`), no secrets in the tree (only synthetic test constants), constant-time comparisons in both languages, nonce charset enforced before a nonce becomes a store key, `npm audit` 0 vulnerabilities.

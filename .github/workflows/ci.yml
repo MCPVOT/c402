@@ -73,7 +73,7 @@ jobs:
         working-directory: rust/c402-verify
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.75.0
+      - uses: dtolnay/rust-toolchain@1.120.0
       - name: Cross-language receipt vector on the declared MSRV
         run: cargo test
 
@@ -107,6 +107,6 @@ jobs:
         working-directory: rust/c402
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.89.0
+      - uses: dtolnay/rust-toolchain@1.120.0
       - name: Rust core tests on the declared MSRV
         run: cargo test
